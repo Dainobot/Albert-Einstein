@@ -3,6 +3,31 @@
 #include <cstring>
 #include "buffet.h"
 using namespace std;
+void enteroaTexto(int numero, char destino[]){
+    if(numero == 0) {
+        destino[0] = '0';
+        destino[1] = '\0';
+        return;
+    }
+
+    char temp[20];
+    int i = 0;
+
+    while( numero > 0) {\
+    int digito = numero % 10;
+    temp[i] = digito + '0';
+    i++
+    numero = numero / 10;
+    }
+
+    int j = 0;
+    while (i > 0) {
+        i--;
+        destino[j] = temp [j]
+        j++;
+    }
+    destino[j] = '\0';
+}
 
 void mostrarMozos() {
     FILE* f = fopen("datos/mozos.dat", "rb");
