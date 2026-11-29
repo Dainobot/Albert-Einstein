@@ -26,7 +26,7 @@ void enteroaTexto(int numero, char destino[]){
         destino[j] = temp [j]
         j++;
     }
-    destino[j] = '\0';
+    destino[j] = '\0';""
 }
 
 void mostrarMozos() {
@@ -134,7 +134,7 @@ int generarArchivoMozos(Mozo mozos[], int maxMozos) {
 
                 // Clave inicial: su idMozo como texto, luego encriptado
                 char clavePlana[20];
-                sprintf(clavePlana, "%d", mozos[cantMozos].idMozo);
+                enteroaTexto(mozos[cantMozos].idMozo, clavePlana);
                 encriptarPassword(clavePlana, mozos[cantMozos].password, K_ENCRIPTACION);
 
                 cantMozos++;
