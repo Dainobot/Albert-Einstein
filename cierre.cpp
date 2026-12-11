@@ -155,5 +155,3 @@ bool aparearArchivos(const char* rutaBase, const char* rutaNuevoDiario, const ch
     return true;
 }
 
-    return 0;
-} 
