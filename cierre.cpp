@@ -1,7 +1,7 @@
 #include "buffet.h"
 #include <iostream>
 #include <cstdio>
-#include <string>
+using namespace std;
 
 struct Fecha {
     int dia;
@@ -10,39 +10,16 @@ struct Fecha {
 };
 
 // Avanza exactamente 1 dia real en el calendario
-void avanzarUnDia(Fecha& f) {
-    int maxDias = 31;
-    if (f.mes == 4 || f.mes == 6 || f.mes == 9 || f.mes == 11) {
-        maxDias = 30;
-    } else if (f.mes == 2) {
-        bool bisiesto = (f.anio % 4 == 0 && f.anio % 100 != 0) || (f.anio % 400 == 0);
-        maxDias = bisiesto ? 29 : 28;
-    }
-
-    f.dia++;
-    if (f.dia > maxDias) {
-        f.dia = 1;
-        f.mes++;
-        if (f.mes > 12) {
-            f.mes = 1;
-            f.anio++;
-        }
-    }
-}
-
-std::string dosDigitos(int n) {
-    return (n < 10 ? "0" : "") + std::to_string(n);
-}
-
+void avanzarUnDia(Fecha& f);
 bool aparearArchivos(const char* rutaBase, const char* rutaNuevoDiario, const char* rutaSalida);
 
 int main() {
     Fecha fecha;
-    const std::string nombreTempBase = "temporal_base.dat";
-    const std::string nombreTempSalida = "temporal_salida.dat";
+    const char nombreTempBase[] = "datos/temporal_base.dat";
+    const char nombreTempSalida[] = "datos/temporal_salida.dat";
 
-    std::cout << "Decime la fecha del lunes (dia mes anio): ";
-    std::cin >> fecha.dia >> fecha.mes >> fecha.anio;
+    cout << "Decime la fecha del lunes (dia mes anio): ";
+    cin >> fecha.dia >> fecha.mes >> fecha.anio;
 
     // Calcular numero de semana (restar 7 hasta que sea <= 0)
     int numSemana = 1;
@@ -52,20 +29,33 @@ int main() {
         tempDia -= 7;
     }
 
-    std::string nombreSemanal = "comandas_semana_s" + std::to_string(numSemana) + "-" + dosDigitos(fecha.mes) + ".dat";
+    // Nombre semanal: "datos/comandas_semana_sX-MM.dat"
+    char nombreSemanal[] = "datos/comandas_semana_s0-00.dat";
+    nombreSemanal[23] = numSemana + '0';
+    nombreSemanal[25] = fecha.mes / 10 + '0';
+    nombreSemanal[26] = fecha.mes % 10 + '0';
     int archivosProcesados = 0;
 
     // 7 vueltas exactas: lunes (0) a domingo (6). Nunca se pasa a la semana siguiente.
     for (int i = 0; i < 7; i++) {
-        std::string nombreDiario = "comandas_" + dosDigitos(fecha.dia) + "-" + dosDigitos(fecha.mes) + "-" + std::to_string(fecha.anio) + ".dat";
+        // Nombre diario: "datos/comandas_DD-MM-AAAA.dat"
+        char nombreDiario[] = "datos/comandas_00-00-0000.dat";
+        nombreDiario[15] = fecha.dia / 10 + '0';
+        nombreDiario[16] = fecha.dia % 10 + '0';
+        nombreDiario[18] = fecha.mes / 10 + '0';
+        nombreDiario[19] = fecha.mes % 10 + '0';
+        nombreDiario[21] = fecha.anio / 1000 + '0';
+        nombreDiario[22] = fecha.anio / 100 % 10 + '0';
+        nombreDiario[23] = fecha.anio / 10 % 10 + '0';
+        nombreDiario[24] = fecha.anio % 10 + '0';
 
-        FILE* testArch = fopen(nombreDiario.c_str(), "rb");
+        FILE* testArch = fopen(nombreDiario, "rb");
         if (testArch != NULL) {
             fclose(testArch);
 
             if (archivosProcesados == 0) {
-                FILE* archDiario = fopen(nombreDiario.c_str(), "rb");
-                FILE* archBase = fopen(nombreTempBase.c_str(), "wb");
+                FILE* archDiario = fopen(nombreDiario, "rb");
+                FILE* archBase = fopen(nombreTempBase, "wb");
 
                 Comanda reg;
                 while (fread(&reg, sizeof(Comanda), 1, archDiario) == 1) {
@@ -76,37 +66,37 @@ int main() {
                 fclose(archBase);
 
                 archivosProcesados++;
-                std::cout << "-> Archivo " << nombreDiario << " establecido como base inicial." << std::endl;
+                cout << "-> Archivo " << nombreDiario << " establecido como base inicial." << endl;
             } else {
-                std::cout << "-> Apareando " << nombreDiario << " con el acumulado semanal..." << std::endl;
+                cout << "-> Apareando " << nombreDiario << " con el acumulado semanal..." << endl;
 
-                if (aparearArchivos(nombreTempBase.c_str(), nombreDiario.c_str(), nombreTempSalida.c_str())) {
-                    remove(nombreTempBase.c_str());
-                    rename(nombreTempSalida.c_str(), nombreTempBase.c_str());
+                if (aparearArchivos(nombreTempBase, nombreDiario, nombreTempSalida)) {
+                    remove(nombreTempBase);
+                    rename(nombreTempSalida, nombreTempBase);
                     archivosProcesados++;
-                    std::cout << "-> Archivo " << nombreDiario << " integrado correctamente de forma ordenada." << std::endl;
+                    cout << "-> Archivo " << nombreDiario << " integrado correctamente de forma ordenada." << endl;
                 } else {
-                    std::cout << "[ERROR] Fallo el procesamiento del archivo " << nombreDiario << "." << std::endl;
+                    cout << "[ERROR] Fallo el procesamiento del archivo " << nombreDiario << "." << endl;
                 }
             }
         } else {
-            std::cout << "[AVISO] Sin actividad el " << dosDigitos(fecha.dia) << "/" << dosDigitos(fecha.mes) << " (no existe archivo)." << std::endl;
+            cout << "[AVISO] Sin actividad: no existe " << nombreDiario << endl;
         }
 
         avanzarUnDia(fecha);
     }
 
     if (archivosProcesados > 0) {
-        remove(nombreSemanal.c_str());
-        if (rename(nombreTempBase.c_str(), nombreSemanal.c_str()) == 0) {
-            std::cout << "\n¡Proceso terminado con exito! Se genero '" << nombreSemanal 
-                      << "' con " << archivosProcesados << " dias trabajados." << std::endl;
+        remove(nombreSemanal);
+        if (rename(nombreTempBase, nombreSemanal) == 0) {
+            cout << "\nProceso terminado con exito! Se genero '" << nombreSemanal
+                 << "' con " << archivosProcesados << " dias trabajados." << endl;
         } else {
-            std::cout << "\n[ERROR] No se pudo renombrar el archivo final a " << nombreSemanal << std::endl;
+            cout << "\n[ERROR] No se pudo renombrar el archivo final a " << nombreSemanal << endl;
         }
     } else {
-        std::cout << "\nNo se encontraron archivos para esa semana." << std::endl;
-        remove(nombreTempBase.c_str());
+        cout << "\nNo se encontraron archivos para esa semana." << endl;
+        remove(nombreTempBase);
     }
 
     return 0;
@@ -155,3 +145,22 @@ bool aparearArchivos(const char* rutaBase, const char* rutaNuevoDiario, const ch
     return true;
 }
 
+void avanzarUnDia(Fecha& f) {
+    int maxDias = 31;
+    if (f.mes == 4 || f.mes == 6 || f.mes == 9 || f.mes == 11) {
+        maxDias = 30;
+    } else if (f.mes == 2) {
+        bool bisiesto = (f.anio % 4 == 0 && f.anio % 100 != 0) || (f.anio % 400 == 0);
+        maxDias = bisiesto ? 29 : 28;
+    }
+
+    f.dia++;
+    if (f.dia > maxDias) {
+        f.dia = 1;
+        f.mes++;
+        if (f.mes > 12) {
+            f.mes = 1;
+            f.anio++;
+        }
+    }
+}
